@@ -1,0 +1,17 @@
+services:
+  database:
+    image: postgres:17
+    container_name: university-postgres
+    restart: unless-stopped
+
+    ports:
+      - "5433:5432"
+
+    env_file:
+      - .env
+
+    volumes:
+      - university_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  university_postgres_data:
