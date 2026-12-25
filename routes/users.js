@@ -6,7 +6,7 @@ const router = express.Router();
 const {
     createUser,
     getAllUsers,
-    updateUser,
+    patchUser,
     deleteUser
 } = require("../controllers/usersController");
 
@@ -17,7 +17,7 @@ router.post("/", createUser);
 router.get("/", getAllUsers);
 
 // UPDATE
-router.put("/:id", updateUser);
+router.patch("/:id", patchUser);
 
 // DELETE
 router.delete("/:id", deleteUser);

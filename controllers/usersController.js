@@ -77,30 +77,92 @@ const getAllUsers = async (req, res) => {
 
 };
 
+// PATCH: Partially update user
+const patchUser = async (req, res) => {
 
-// UPDATE: Update user age
-const updateUser = async (req, res) => {
-
+    // Get and validate user ID
     const userId = req.params.id;
-    const { age } = req.body;
+    const userIdNumber = Number(userId);
 
-    if (!Number.isInteger(Number(userId)) || Number(userId) <= 0) {
+    if (!Number.isInteger(userIdNumber) || userIdNumber <= 0) {
         return res.status(400).json({
             error: "Invalid user ID"
         });
     }
 
-    if (!Number.isInteger(age) || age <= 0) {
+    // Validate request body
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+        return res.status(400).json({
+            error: "Request body must be a valid JSON object"
+        });
+    }
+
+    // Extract request data
+    const { age, role, name } = req.body;
+
+    const allowedFields = ["name", "age", "role"];
+    const requestFields = Object.keys(req.body);
+    const nkeys = requestFields.length;
+
+    if (nkeys === 0) {
+        return res.status(400).json({
+            error: "Request body cannot be empty"
+        });
+    }
+    if (!requestFields.every(field => allowedFields.includes(field))) {
+        return res.status(400).json({
+            error: "Only allowed fields can be updated"
+        });
+    }
+
+   
+    if (age !== undefined) {
+
+    
+    if (typeof age !== "number" && typeof age !== "string") {
+    return res.status(400).json({
+        error: "Age must be a positive integer"
+    });
+}
+    const ageNumber = Number(age);
+    
+    if (!Number.isInteger(ageNumber) || ageNumber <= 0) {
         return res.status(400).json({
             error: "Age must be a positive integer"
         });
     }
 
+    req.body.age = ageNumber;
+    }
+    if (role !== undefined) {
+        
+        if (role !== "student" && role !== "staff") {
+            return res.status(400).json({
+                error: "Role must be student or staff"
+            });
+        }
+    }
+  
+    
+   
+
+    if (name !== undefined) {
+        if (typeof name !== "string" || name.trim() === "") {
+            return res.status(400).json({
+                error: "Name must be a non-empty string"
+            });
+        }
+        req.body.name = name.trim();
+    }
+
+    const updateValues = requestFields.map(field => req.body[field]);
+    const setClause = requestFields.map((field, index) => `${field} = $${index + 1}`).join(", ");
+
     try {
 
         const result = await pool.query(
-            "UPDATE users SET age = $1 WHERE id = $2 RETURNING *",
-            [age, userId]
+            `UPDATE users SET ${setClause} WHERE id = $${requestFields.length + 1} RETURNING *`,
+            [...updateValues, userIdNumber]
         );
 
         if (result.rows.length === 0) {
@@ -131,8 +193,9 @@ const updateUser = async (req, res) => {
 const deleteUser = async (req, res) => {
 
     const userId = req.params.id;
+    const userIdNumber = Number(userId);
 
-    if (!Number.isInteger(Number(userId)) || Number(userId) <= 0) {
+    if (!Number.isInteger(userIdNumber) || userIdNumber <= 0) {
         return res.status(400).json({
             error: "Invalid user ID"
         });
@@ -142,7 +205,7 @@ const deleteUser = async (req, res) => {
 
         const result = await pool.query(
             "DELETE FROM users WHERE id = $1 RETURNING *",
-            [userId]
+            [userIdNumber]
         );
 
         if (result.rows.length === 0) {
@@ -173,6 +236,6 @@ const deleteUser = async (req, res) => {
 module.exports = {
     createUser,
     getAllUsers,
-    updateUser,
+    patchUser,
     deleteUser
 };
