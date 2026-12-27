@@ -1,3 +1,6 @@
+const request = require("supertest");
+const app = require("../app");
+
 beforeEach(() => {
     jest.clearAllMocks();
 });
@@ -146,4 +149,117 @@ test("should return 500 on database error", async () => {
     expect(res.json).toHaveBeenCalledWith({
         error: "Internal server error"
     });
+});
+
+test("should return all users", async () => {
+
+    
+    pool.query.mockResolvedValue({
+        rows: [
+           
+ { id: 2, name: "Anna", age: 40, role: "student" },
+        { id: 3, name: "Peter", age: 35, role: "staff" }
+        ]
+    });
+
+    const response = await request(app).get("/user");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toBeInstanceOf(Array);
+    expect(response.body).toHaveLength(2);
+    expect(response.body).toEqual([
+        { id: 2, name: "Anna", age: 40, role: "student" },
+        { id: 3, name: "Peter", age: 35, role: "staff" }
+    ]);
+});
+
+test("should return 400 if user ID is invalid", async () => {
+
+    const response = await request(app)
+        .patch("/user/abc")
+        .send({ age: 40 });
+
+    expect(response.status).toBe(400);
+
+    expect(response.body).toEqual({
+        error: "Invalid user ID"
+    });
+
+    expect(pool.query).not.toHaveBeenCalled();
+});
+
+test("should update user through HTTP request", async () => {
+pool.query.mockResolvedValue({
+    rows: [
+        {
+            id: 2,
+            name: "Anna",
+            age: 40,
+            role: "student"
+        }
+    ]
+});
+    const response = await request(app)
+        .patch("/user/2")
+        .send({ age: 40 });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+        message: "User updated successfully",
+        user: {
+            id: 2,
+            name: "Anna",
+            age: 40,
+            role: "student"
+        }
+    });
+});
+
+test("should delete user through HTTP request", async () => {
+    pool.query.mockResolvedValue({
+        rows: [
+            {
+                id: 2,
+                name: "Anna",
+                age: 40,
+                role: "student"
+            }
+        ]
+    });
+
+    const response = await request(app).delete("/user/2");
+
+    expect(response.status).toBe(200);
+    
+    expect(response.body.user.id).toBe(2);
+    expect(response.body.message).toBe("User deleted successfully");
+});
+
+test("should create user through HTTP request", async () => {
+    pool.query.mockResolvedValue({
+        rows: [
+            {
+                id: 4,
+                name: "John",
+                age: 28,
+                role: "student"
+            }
+        ]
+    });
+
+    const response = await request(app)
+        .post("/user")
+        .send({ name: "John", age: 28, role: "student" });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual({
+        message: "User created successfully",
+        user: {
+            id: 4,
+            name: "John",
+            age: 28,
+            role: "student"
+        }
+    });
+    expect(response.body.user.name).toBe("John");
 });

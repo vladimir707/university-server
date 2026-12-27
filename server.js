@@ -1,16 +1,7 @@
 require("dotenv").config();
 
-const express = require("express");
+const app = require("./app");
 const pool = require("./db");
-const usersRouter = require("./routes/users");
-
-const app = express();
-
-app.use(express.json());
-
-// Register user routes
-app.use("/user", usersRouter);
-
 
 async function startServer() {
 
