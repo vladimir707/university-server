@@ -1,10 +1,20 @@
 const userForm = document.getElementById("userForm");
 const userList = document.getElementById("userList");
-let activeEditSubmit = null;
+const submitButton = userForm.querySelector('button[type="submit"]');
+
+let editingUserId = null;
 console.log(userForm);
 
 async function handleCreateSubmit(event) {
     event.preventDefault();
+
+    const method = editingUserId === null ? "POST" : "PATCH";
+
+    const url = editingUserId === null
+        ? "/user"
+        : `/user/${editingUserId}`;
+
+
     const name = document.getElementById("name").value.trim();
     const age = Number(document.getElementById("age").value);
     const role = document.getElementById("role").value;
@@ -30,8 +40,8 @@ async function handleCreateSubmit(event) {
     try { 
 
 
-    const response = await fetch("/user", {
-        method: "POST",
+    const response = await fetch(url, {
+        method: method,
         headers: {
             "Content-Type": "application/json"
         },
@@ -45,9 +55,14 @@ async function handleCreateSubmit(event) {
 
 }
     console.log("Success:", data);
-    alert("User added successfully!");
+
+    editingUserId = null;
+    userForm.reset();
     await loadUsers();
-        userForm.reset();
+    submitButton.textContent = "Create user";
+
+    alert("User added successfully!");
+
 
     } catch (error) {
         console.error("Error:", error);
@@ -80,60 +95,9 @@ async function loadUsers() {
             document.getElementById("name").value = user.name;
             document.getElementById("age").value = user.age;
             document.getElementById("role").value = user.role;
-            userForm.removeEventListener("submit", handleCreateSubmit);
-            if (activeEditSubmit) {
-                userForm.removeEventListener("submit", activeEditSubmit);
-            }
-            const handleSubmit = async function(event) {
-                event.preventDefault();
-                const updatedName = document.getElementById("name").value.trim();
-                const updatedAge = Number(document.getElementById("age").value);
-                const updatedRole = document.getElementById("role").value;
-                if (updatedName === "" || updatedAge === 0 || updatedRole === "") {
-                    alert("Please fill in all fields.");
-                    return;
-                }
-                if (updatedAge <= 0 || !Number.isInteger(updatedAge)) {
-                    alert("Age must be a positive integer.");
-                    return;
-                }
-                if (updatedRole !== "student" && updatedRole !== "staff") {
-                    alert("Role must be either 'student' or 'staff'.");
-                    return;
-                }
-                const updatedUserData = {
-                    name: updatedName,
-                    age: updatedAge,
-                    role: updatedRole
-                };
-                try {
-                    const updateResponse = await fetch(`/user/${user.id}`, {
-                        method: "PATCH",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify(updatedUserData)
-                    });
-                    const updateData = await updateResponse.json();
-
-                    if (!updateResponse.ok) {
-                        throw new Error(updateData.message || "Server error");
-                    }
-                    console.log("Update Success:", updateData);
-                    alert("User updated successfully!");
-                    await loadUsers();
-                    userForm.reset();
-                    userForm.removeEventListener("submit", handleSubmit);
-                    activeEditSubmit = null;
-                    userForm.addEventListener("submit", handleCreateSubmit);
-                } catch (updateError) {
-                    console.error("Update Error:", updateError);
-                    alert("Failed to update user. Please try again.");
-                }
-            };
-            activeEditSubmit = handleSubmit;
-            userForm.addEventListener("submit", handleSubmit);
-
+            editingUserId = user.id;
+            submitButton.textContent = "Update user";
+           
 
         });
                     const deleteButton = document.createElement("button");
