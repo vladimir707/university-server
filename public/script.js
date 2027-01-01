@@ -87,6 +87,7 @@ async function loadUsers() {
         users.forEach(user => {
             const userDiv = document.createElement("div");
             userDiv.textContent = `Name: ${user.name}, Age: ${user.age}, Role: ${user.role}`;
+            userDiv.classList.add("user-item");
             userList.appendChild(userDiv);
             const editButton = document.createElement("button");
             editButton.textContent = "Edit";
