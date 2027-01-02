@@ -2,6 +2,11 @@ const userForm = document.getElementById("userForm");
 const userList = document.getElementById("userList");
 const submitButton = userForm.querySelector('button[type="submit"]');
 
+const requestForm = document.getElementById("requestForm");
+const requestList = document.getElementById("requestList");
+const requestUser = document.getElementById("requestUser");
+const requestSubmitButton = requestForm.querySelector('button[type="submit"]');
+
 let editingUserId = null;
 console.log(userForm);
 
@@ -71,6 +76,7 @@ async function handleCreateSubmit(event) {
 }
 
 userForm.addEventListener("submit", handleCreateSubmit);
+requestForm.addEventListener("submit", handleRequestSubmit);
 
 async function loadUsers() {
     userList.innerHTML = "";
@@ -129,4 +135,133 @@ async function loadUsers() {
         alert("Failed to load users. Please try again.");
     }
 }       
+
+
+async function loadRequestUsers() {
+    try {
+        const response = await fetch("/user");
+
+        if (!response.ok) {
+            throw new Error("Failed to load users");
+        }
+
+        const users = await response.json();
+
+        requestUser.innerHTML = '<option value="">No user assigned</option>';
+
+        users.forEach(user => {
+            const option = document.createElement("option");
+
+            option.value = user.id;
+            option.textContent = user.name;
+
+            requestUser.appendChild(option);
+        });
+
+    } catch (error) {
+        console.error("Error loading users:", error.message);
+    }
+}
+
+async function handleRequestSubmit(event) {
+    event.preventDefault();
+
+    const title = document.getElementById("requestTitle").value.trim();
+    const description = document.getElementById("requestDescription").value.trim();
+    const userId = requestUser.value === ""
+    ? null
+    : Number(requestUser.value);
+
+    const requestData = {
+    title,
+    description,
+    user_id: userId
+};
+
+console.log(requestData);
+try {
+    const response = await fetch("/requests", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestData)
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.error || "Failed to create request");
+    }
+
+    console.log("Request created:", result);
+    requestForm.reset();
+    await loadRequests();
+
+} catch (error) {
+    console.error("Error creating request:", error.message);
+}
+  
+}
+
+async function loadRequests() {
+    try {
+        const response = await fetch("/requests");
+
+        if (!response.ok) {
+            throw new Error("Failed to load requests");
+        }
+
+        const requests = await response.json();
+
+        requestList.innerHTML = "";
+
+        requests.forEach(request => {
+            const item = document.createElement("div");
+
+            item.className = "request-item";
+
+            item.textContent =
+                `#${request.id} | ${request.title} | ${request.description || ""} | User: ${request.user_name || "Not assigned"}`;
+
+            const deleteButton = document.createElement("button");
+
+                deleteButton.textContent = "Delete";
+
+                deleteButton.addEventListener("click", async () => {
+                 
+                 if (confirm(`Are you sure you want to delete request #${request.id}?`)) {   
+                        try {
+                        const deleteResponse = await fetch(`/requests/${request.id}`, {
+                            method: "DELETE"
+                        });
+
+                        const deleteData = await deleteResponse.json();
+
+                        if (!deleteResponse.ok) {
+                            throw new Error(deleteData.error || "Server error");
+                        }
+
+                        console.log("Delete Success:", deleteData);
+                        alert("Request deleted successfully!");
+                        await loadRequests();
+                    } catch (deleteError) {
+                        console.error("Delete Error:", deleteError);
+                        alert("Failed to delete request. Please try again.");
+                    }           
+                }    
+
+                });
+
+                item.appendChild(deleteButton);
+                requestList.appendChild(item);
+        });
+
+    } catch (error) {
+        console.error("Error loading requests:", error.message);
+    }
+}
+
 loadUsers();
+loadRequestUsers();
+loadRequests();

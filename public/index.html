@@ -28,5 +28,32 @@
     </div>
 <h2>User list</h2>
 <div id="userList"></div>
+
+<h1>University Requests</h1>
+
+<div class="form-container">
+
+    <form id="requestForm">
+
+        <label for="requestTitle">Title:</label>
+        <input type="text" id="requestTitle" name="title">
+
+        <label for="requestDescription">Description:</label>
+        <textarea id="requestDescription" name="description"></textarea>
+
+        <label for="requestUser">User:</label>
+        <select id="requestUser" name="user_id">
+            <option value="">No user assigned</option>
+        </select>
+
+        <button type="submit">Add request</button>
+
+    </form>
+
+</div>
+
+<h2>Request list</h2>
+<div id="requestList"></div>
+
 <script src="script.js"></script>
 </body>
