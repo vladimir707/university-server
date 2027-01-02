@@ -8,6 +8,7 @@ const requestUser = document.getElementById("requestUser");
 const requestSubmitButton = requestForm.querySelector('button[type="submit"]');
 
 let editingUserId = null;
+let editingRequestId = null;
 console.log(userForm);
 
 async function handleCreateSubmit(event) {
@@ -169,39 +170,58 @@ async function handleRequestSubmit(event) {
     const title = document.getElementById("requestTitle").value.trim();
     const description = document.getElementById("requestDescription").value.trim();
     const userId = requestUser.value === ""
-    ? null
-    : Number(requestUser.value);
+        ? null
+        : Number(requestUser.value);
 
-    const requestData = {
-    title,
-    description,
-    user_id: userId
-};
-
-console.log(requestData);
-try {
-    const response = await fetch("/requests", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify(requestData)
-    });
-
-    const result = await response.json();
-
-    if (!response.ok) {
-        throw new Error(result.error || "Failed to create request");
+    if (title === "") {
+        alert("Title is required.");
+        return;
     }
 
-    console.log("Request created:", result);
-    requestForm.reset();
-    await loadRequests();
+    const requestData = {
+        title,
+        description,
+        user_id: userId
+    };
 
-} catch (error) {
-    console.error("Error creating request:", error.message);
-}
-  
+    const method = editingRequestId === null ? "POST" : "PATCH";
+    const url = editingRequestId === null
+        ? "/requests"
+        : `/requests/${editingRequestId}`;
+
+    console.log(requestData);
+
+    try {
+        const response = await fetch(url, {
+            method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestData)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Failed to save request");
+        }
+
+        const isEditing = editingRequestId !== null;
+
+        console.log(isEditing ? "Request updated:" : "Request created:", result);
+
+        editingRequestId = null;
+        requestForm.reset();
+        requestSubmitButton.textContent = "Add request";
+        await loadRequests();
+        alert(isEditing
+            ? "Request updated successfully!"
+            : "Request created successfully!");
+
+    } catch (error) {
+        console.error("Error saving request:", error.message);
+        alert(error.message);
+    }
 }
 
 async function loadRequests() {
@@ -223,6 +243,19 @@ async function loadRequests() {
 
             item.textContent =
                 `#${request.id} | ${request.title} | ${request.description || ""} | User: ${request.user_name || "Not assigned"}`;
+
+            const editButton = document.createElement("button");
+            editButton.textContent = "Edit";
+
+            editButton.addEventListener("click", () => {
+                editingRequestId = request.id;
+                document.getElementById("requestTitle").value = request.title;
+                document.getElementById("requestDescription").value = request.description || "";
+                requestUser.value = request.user_id === null ? "" : String(request.user_id);
+                requestSubmitButton.textContent = "Update request";
+            });
+
+            item.appendChild(editButton);
 
             const deleteButton = document.createElement("button");
 
@@ -255,6 +288,10 @@ async function loadRequests() {
 
                 item.appendChild(deleteButton);
                 requestList.appendChild(item);
+            
+
+
+
         });
 
     } catch (error) {
